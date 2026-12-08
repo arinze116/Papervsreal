@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Inter } from "next/font/google";
 import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -10,7 +11,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={inter.variable}><body>
       <header className="site-header"><div className="site-header-inner">
-        <a href="/" className="logo">paper<span className="grad"> vs </span>real</a>
+        <Link href="/" className="logo">paper<span className="grad"> vs </span>real</Link>
         <span className="header-note">Solana Wallet Reality Check</span>
       </div></header>
       <main className="container wide">{children}</main>

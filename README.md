@@ -1,6 +1,6 @@
 # Paper vs Real: Solana Wallet Reality Check
 
-Paper vs Real works at wallet level: one address in, every holding modelled in one pass, including the trapped/unpriceable bucket token-level tools don't centre. Token-level tools such as Fillable answer "what is this one token position worth if I exit it?" Paper vs Real answers the wallet-level question a holder, trader or treasurer actually starts with: "what is this whole wallet worth on paper, what could I modelled-exit for across all of it, and how much is trapped?" Paste any Solana wallet address (no wallet connect, no signing) and you get three headline numbers — Paper value, Modelled exit value, Trapped value — in USD with an NGN toggle, plus a per-token table with paper value, modelled exit value, haircut and a status chip (Liquid / Thin / Dead / Unpriceable / No pool data). Status labels are Paper vs Real's own computations, not CoinGecko fields.
+Paper vs Real works at wallet level: one address in, every holding modelled in one pass, including the trapped/unpriceable bucket token-level tools don't centre. Token-level tools such as Fillable answer "what is this one token position worth if I exit it?" Paper vs Real answers the wallet-level question a holder, trader or treasurer actually starts with: "what is this whole wallet worth on paper, what could I modelled-exit for across all of it, and how much is trapped?" Paste any Solana wallet address (no wallet connect, no signing) and you get three headline numbers — Paper value, Modelled exit value, Trapped value — in USD with an NGN toggle, plus a per-token table with paper value, modelled exit value, haircut and a status chip (Liquid / Thin / Severe / Dead / Unpriceable / No pool data / Pool data unavailable). Status labels are Paper vs Real's own computations, not CoinGecko fields.
 
 ## What it does
 
@@ -10,7 +10,7 @@ Paper vs Real works at wallet level: one address in, every holding modelled in o
 - Trapped value = paper value of Dead holdings (modelled exit ≈ 0). Unpriceable holdings (CoinGecko returns no USD price) are counted and shown with their token balances — no USD value is possible for them, and that is the point.
 - PnL summary (realized / unrealized) from CoinGecko's wallet PnL endpoint.
 - Shareable report: the same page with `?w=<address>`, print-friendly.
-- Two sample wallets on the home page: a Clean wallet (a stablecoin-and-SOL wallet — USDC, wrapped SOL, USDT and other major stablecoins, ~$224k paper value, modelled exit ~96% of paper under the pool selection rule) and a Messy wallet (a large thin-pool holding plus an unpriceable holding). The Clean wallet address was found in CoinGecko's published trade data for the deepest genuine SOL/USDC pool (it appears as a trader in that pool) and was selected because its positions are small relative to genuine pool depth, so its small haircuts are produced naturally by the model — see BUILD_LOG / the project notes for the selection process. It replaces an earlier clean sample (~$131.5M USDC) whose position dwarfed genuine pool depth and could not be modelled honestly at wallet level.
+- Two sample wallets on the home page: a Clean wallet (a stablecoin-and-SOL wallet — USDC, wrapped SOL, USDT and other major stablecoins, ~$224k paper value, modelled exit ~96% of paper under the pool selection rule) and a Messy wallet (a large thin-pool holding plus an unpriceable holding). The Clean wallet address was found in CoinGecko's published trade data for the deepest genuine SOL/USDC pool (it appears as a trader in that pool) and was selected because its positions are small relative to genuine pool depth, so its small haircuts are produced naturally by the model — see PROCESS.md for the selection process. It replaces an earlier clean sample (~$131.5M USDC) whose position dwarfed genuine pool depth and could not be modelled honestly at wallet level.
 
 ## Setup
 
@@ -38,7 +38,7 @@ Attribution: "Data by CoinGecko API" appears on every view, alongside the full a
 
 - Input is a Solana wallet address (base58, validated for format/length). No wallet connection, no signing, no transactions — read-only analysis.
 - All holdings analysed are Solana onchain data served through CoinGecko's `solana` network: SPL token holdings, balances, prices and Solana DEX pool reserves.
-- The exit model reasons about Solana DEX pool liquidity (deepest pool per SPL token mint) to estimate price impact at the wallet's actual position sizes.
+- The exit model reasons about Solana DEX pool liquidity (deepest suitable pool per SPL token mint) to estimate price impact at the wallet's actual position sizes.
 
 ## Assumptions (shown in the app on every view)
 
@@ -46,12 +46,37 @@ Exit values are modelled estimates: constant-product price impact against each t
 
 ## Screenshots
 
-_Screenshot placeholders — to be captured for the submission package:_
+Home page with the two sample wallet buttons:
 
-- [ ] Home page with the two sample wallet buttons
-- [ ] Messy wallet results: three headline numbers and the per-token table
-- [ ] NGN toggle view
-- [ ] Print / share report layout
+![Home page](docs/screenshots/home-desktop.png)
+
+Clean wallet results — paper value, modelled exit value, and the reconciliation of the two:
+
+![Clean wallet results](docs/screenshots/clean-results-desktop.png)
+
+Messy wallet results — the melt, the price-sanity flag, and the reconciliation:
+
+![Messy wallet results](docs/screenshots/messy-results-desktop.png)
+
+Mobile home page:
+
+![Mobile home page](docs/screenshots/home-mobile.png)
+
+Captured from the production build with live CoinGecko data. The demo video (≤3 minutes) follows [DEMO-SCRIPT.md](DEMO-SCRIPT.md); the build process is documented in [PROCESS.md](PROCESS.md).
+
+## Tests
+
+```bash
+npm test        # node:test suite: model arithmetic, pool selection, status boundaries, reconciliation, cache bounds
+npm run lint    # ESLint (Next.js config)
+npx tsc --noEmit
+```
+
+## Operational notes
+
+- `/api/check` deduplicates concurrent identical checks (one upstream fan-out), applies a per-IP rate limit of 20 checks per 10 minutes (returning a `RATE_LIMITED` JSON error), and briefly caches upstream failures. These limits are held in memory **per serverless instance**, so they bound abuse of an instance rather than acting as a global quota.
+- Error responses are sanitised: generic codes (`INVALID_ADDRESS`, `RATE_LIMITED`, `UPSTREAM_ERROR`, `CONFIG_ERROR`) with safe messages; upstream detail is logged server-side only.
+- A Content-Security-Policy and `Cache-Control: private, no-store` on API responses are set in `next.config.mjs` / the API route.
 
 ## Hackathon
 
